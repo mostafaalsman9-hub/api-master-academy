@@ -11,3 +11,8 @@ TODO:
 - compile app, fix errors, JVM unit tests for Logic.kt (app/src/test), emulator-free checks
 - release signing (keystore passphrase in vault, encrypted keystore in private keys repo), versioned APK as GitHub Release, README
 - host/deploy decision for backend (needs user account on a free host) + final report
+
+
+## STATUS (Dec 2, 11:27 PM)
+Done+pushed: s1-s7 content (41 lessons, 135 questions), validated.
+TODO: s8 (clients), s9 (deploy), s10 (pro) lessons; projects.py (10 projects); challenges.py (>=14, with expect+solution); rebuild; JVM tests for Logic.kt; README; keystore+vault passphrase+keys repo; signed release APK + Release asset + md5; hosting decision; final report to parent; delete wake.
