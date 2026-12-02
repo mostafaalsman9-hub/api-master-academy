@@ -220,7 +220,7 @@ def create_app() -> FastAPI:
 
     def merge(a: dict, b: dict) -> dict:
         """Merge two progress documents without losing anything (union / max)."""
-        out = dict(a)
+        out = {**a, **b}
         for k in ("completedLessons", "badges", "favorites", "passedQuizzes", "doneProjects", "dailyDone"):
             out[k] = sorted(set(a.get(k, [])) | set(b.get(k, [])))
         out["xp"] = max(int(a.get("xp", 0)), int(b.get("xp", 0)))
