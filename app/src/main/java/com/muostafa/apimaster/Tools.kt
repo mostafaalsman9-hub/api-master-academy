@@ -76,7 +76,7 @@ fun CodeEditor(value: String, onChange: (String) -> Unit, lang: String, modifier
     Row(modifier.fillMaxWidth().heightIn(min = minHeight.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF0D0F26)).padding(vertical = 10.dp)) {
         Text((1..lines).joinToString("\n"), style = style.copy(color = Color(0xFF5E6594), textDirection = TextDirection.Ltr), textAlign = androidx.compose.ui.text.style.TextAlign.End,
             modifier = Modifier.width(34.dp).padding(end = 6.dp))
-        BasicTextField(value, onChange, textStyle = style, cursorBrush = SolidColor(Color.White), visualTransformation = Highlighter(lang), softWrap = false,
+        BasicTextField(value, onChange, textStyle = style, cursorBrush = SolidColor(Color.White), visualTransformation = Highlighter(lang),
             modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(end = 10.dp))
     }
 }
