@@ -15,4 +15,4 @@ TODO:
 
 ## STATUS (Dec 2, 11:27 PM)
 Done+pushed: s1-s7 content (41 lessons, 135 questions), validated.
-TODO: s8 (clients), s9 (deploy), s10 (pro) lessons; projects.py (10 projects); challenges.py (>=14, with expect+solution); rebuild; JVM tests for Logic.kt; README; keystore+vault passphrase+keys repo; signed release APK + Release asset + md5; hosting decision; final report to parent; delete wake.
+Done: s1-s10 lessons (55). TODO: projects.py (10 projects); challenges.py (>=14, expect+solution); rebuild; JVM tests Logic.kt; README; keystore+vault passphrase+keys repo; signed release APK + Release + md5; hosting decision; final report; delete wake.
