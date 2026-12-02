@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة تحكم API MASTER ACADEMY</title>
+<style>
+:root{--bg:#0a0b14;--card:#141633;--line:#262a55;--p:#7c5cff;--b:#2d6bff;--t:#e8eaff;--m:#9aa0d0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,Segoe UI,Tahoma,sans-serif}
+header{padding:14px 18px;background:linear-gradient(90deg,#0e1030,#1d1b55);display:flex;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:18px;margin:0}main{max-width:1100px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+input,select,textarea,button{font:inherit;color:var(--t);background:#0d0f26;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+button{cursor:pointer;background:linear-gradient(90deg,var(--b),var(--p));border:0;font-weight:600}
+button.s{background:#222652}button.d{background:#8a1d3a}
+textarea{width:100%;min-height:260px;direction:ltr;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#0d0f26;border-radius:12px;padding:12px;text-align:center}.stat b{font-size:26px;display:block;color:#9db4ff}
+.tabs button{background:#222652}.tabs button.on{background:linear-gradient(90deg,var(--b),var(--p))}
+.err{color:#ff7a90}.ok{color:#6ff0b0}.m{color:var(--m);font-size:13px}
+</style></head><body>
+<header><h1>🎓 لوحة تحكم API MASTER ACADEMY</h1><span id="who" class="m"></span></header>
+<main>
+<div id="login" class="card"><h3>تسجيل دخول الإدارة</h3>
+<div class="row"><input id="e" placeholder="البريد" type="email" dir="ltr"><input id="p" placeholder="كلمة المرور" type="password" dir="ltr"><button onclick="doLogin()">دخول</button></div>
+<div id="le" class="err"></div></div>
+<div id="app" style="display:none">
+<div class="tabs row"><button onclick="tab('stats')" id="t_stats">الإحصائيات</button><button onclick="tab('users')" id="t_users">المستخدمين</button><button onclick="tab('content')" id="t_content">المحتوى (دروس/مراحل/أسئلة/مشاريع)</button><button onclick="tab('push')" id="t_push">الإعلانات والإشعارات</button><button class="s" onclick="logout()">خروج</button></div>
+<div id="v"></div></div></main>
+<script>
+const B=location.origin;let T=localStorage.getItem('ama_admin')||'';
+const $=id=>document.getElementById(id);
+async function api(path,opt={}){opt.headers=Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+T},opt.headers||{});
+ const r=await fetch(B+path,opt);let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok)throw new Error((j&&j.detail)||r.status);return j}
+async function doLogin(){try{const r=await fetch(B+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('e').value,password:$('p').value,device:'admin-web'})});
+ const j=await r.json();if(!r.ok)throw new Error(j.detail);T=j.access_token;localStorage.setItem('ama_admin',T);await start()}catch(e){$('le').textContent='فشل الدخول: '+e.message}}
+function logout(){T='';localStorage.removeItem('ama_admin');location.reload()}
+async function start(){try{const m=await api('/me');if(m.role!=='admin')throw new Error('هذا الحساب ليس مديراً');
+ $('who').textContent=m.email;$('login').style.display='none';$('app').style.display='block';tab('stats')}catch(e){$('le').textContent=e.message;T=''}}
+function tab(n){document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));const b=$('t_'+n);if(b)b.classList.add('on');({stats,users,content,push})[n]()}
+async function stats(){const s=await api('/admin/stats');$('v').innerHTML='<div class="grid">'+[['المستخدمين',s.users],['المديرون',s.admins],['نشطون 7 أيام',s.active_7d],['ملفات مزامنة',s.synced_profiles],['نسخة المحتوى',s.content_version]].map(x=>`<div class="stat"><b>${x[1]}</b>${x[0]}</div>`).join('')+'</div><div class="card" style="margin-top:12px"><b>المحتوى</b><pre dir="ltr">'+JSON.stringify(s.content,null,1)+'</pre></div>'}
+async function users(q=''){const u=await api('/admin/users?q='+encodeURIComponent(q));
+ $('v').innerHTML='<div class="card"><div class="row"><input id="uq" placeholder="بحث بالبريد" value="'+q+'"><button onclick="users($(\'uq\').value)">بحث</button></div><table><tr><th>#</th><th>البريد</th><th>الاسم</th><th>الدور</th><th>الحالة</th><th>آخر دخول</th><th></th></tr>'+u.map(x=>`<tr><td>${x.id}</td><td dir="ltr">${esc(x.email)}</td><td>${esc(x.name)}</td><td>${x.role}</td><td>${x.active?'نشط':'موقوف'}</td><td>${x.last_login||'-'}</td><td><button class="s" onclick="setU(${x.id},{role:'${x.role=='admin'?'user':'admin'}'})">${x.role=='admin'?'إلغاء إدارة':'ترقية'}</button> <button class="s" onclick="setU(${x.id},{active:${!x.active}})">${x.active?'إيقاف':'تفعيل'}</button> <button class="d" onclick="delU(${x.id})">حذف</button></td></tr>`).join('')+'</table></div><div class="card"><b>رمز استعادة كلمة المرور</b><div class="row"><input id="rc" placeholder="بريد المستخدم" dir="ltr"><button onclick="rcode()">اعرض الرمز</button><span id="rco"></span></div><div class="m">يظهر فقط إذا لم يُضبط SMTP، ويبلغه المدير للمستخدم.</div></div>'}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function setU(id,b){try{await api('/admin/users/'+id,{method:'PATCH',body:JSON.stringify(b)});users()}catch(e){alert(e.message)}}
+async function delU(id){if(confirm('حذف المستخدم وبياناته؟')){try{await api('/admin/users/'+id,{method:'DELETE'});users()}catch(e){alert(e.message)}}}
+async function rcode(){try{const r=await api('/admin/reset-code?email='+encodeURIComponent($('rc').value));$('rco').innerHTML='<b class="ok">'+r.code+'</b>'}catch(e){$('rco').innerHTML='<span class="err">'+e.message+'</span>'}}
+const KINDS={stage:'مرحلة',lesson:'درس',question:'سؤال',project:'مشروع',ad:'إعلان',notification:'إشعار'};
+async function content(kind='lesson'){const l=await api('/admin/content?kind='+kind);
+ $('v').innerHTML='<div class="card"><div class="row"><select id="ck" onchange="content(this.value)">'+Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${k==kind?'selected':''}>${v}</option>`).join('')+'</select><button onclick="edit(null,\''+kind+'\')">+ جديد</button></div><table><tr><th>المفتاح</th><th>العنوان</th><th>الترتيب</th><th>منشور</th><th></th></tr>'+l.map(x=>`<tr><td dir="ltr">${esc(x.key)}</td><td>${esc(x.title)}</td><td>${x.position}</td><td>${x.published?'✔':'✖'}</td><td><button class="s" onclick='edit(${x.id},"${kind}")'>تعديل</button> <button class="d" onclick="delC(${x.id},'${kind}')">حذف</button></td></tr>`).join('')+'</table></div><div id="ed"></div>'}
+async function edit(id,kind){let it={id:'',kind,key:'',position:0,published:true,data:{title:'',blocks:[{t:'p',x:''}]}};
+ if(id){const l=await api('/admin/content?kind='+kind);it=l.find(x=>x.id===id)}
+ $('ed').innerHTML='<div class="card"><div class="row"><input id="ek" placeholder="المفتاح (إنجليزي)" dir="ltr" value="'+esc(it.key)+'" '+(id?'readonly':'')+'><input id="ep" type="number" style="width:90px" value="'+it.position+'"><label><input type="checkbox" id="epub" '+(it.published?'checked':'')+'> منشور</label></div><div class="m">البيانات (JSON) — نفس بنية المحتوى داخل التطبيق</div><textarea id="ejs">'+esc(JSON.stringify(it.data,null,2))+'</textarea><div class="row"><button onclick="saveC('+(id||'null')+',\''+kind+'\')">حفظ</button><span id="es"></span></div></div>';scrollTo(0,document.body.scrollHeight)}
+async function saveC(id,kind){let d;try{d=JSON.parse($('ejs').value)}catch(e){$('es').innerHTML='<span class="err">JSON غير صالح: '+e.message+'</span>';return}
+ const body={kind,key:$('ek').value.trim(),position:+$('ep').value,published:$('epub').checked,data:d};
+ try{await api(id?'/admin/content/'+id:'/admin/content',{method:id?'PUT':'POST',body:JSON.stringify(body)});$('es').innerHTML='<span class="ok">تم الحفظ — يظهر في التطبيق فوراً بعد التحديث</span>';content(kind)}catch(e){$('es').innerHTML='<span class="err">'+e.message+'</span>'}}
+async function delC(id,kind){if(confirm('حذف العنصر؟')){await api('/admin/content/'+id,{method:'DELETE'});content(kind)}}
+function push(){$('v').innerHTML='<div class="card"><h3>إعلان / إشعار جديد</h3><div class="row"><select id="pk"><option value="notification">إشعار داخل التطبيق</option><option value="ad">إعلان</option></select><input id="pt" placeholder="العنوان"><input id="pb" placeholder="النص" style="flex:1"><input id="pu" placeholder="رابط اختياري" dir="ltr"><button onclick="sendP()">نشر</button></div><span id="ps"></span></div><div id="pl"></div>';listP()}
+async function listP(){const a=[...await api('/admin/content?kind=notification'),...await api('/admin/content?kind=ad')];$('pl').innerHTML='<div class="card"><table><tr><th>النوع</th><th>العنوان</th><th>النص</th><th></th></tr>'+a.map(x=>`<tr><td>${KINDS[x.kind]}</td><td>${esc(x.title)}</td><td>${esc(x.data.body||'')}</td><td><button class="d" onclick="delP(${x.id})">حذف</button></td></tr>`).join('')+'</table></div>'}
+async function sendP(){try{await api('/admin/content',{method:'POST',body:JSON.stringify({kind:$('pk').value,key:'n'+Date.now(),position:0,published:true,data:{title:$('pt').value,body:$('pb').value,url:$('pu').value,ts:Date.now()}})});$('ps').innerHTML='<span class="ok">نُشر</span>';listP()}catch(e){$('ps').innerHTML='<span class="err">'+e.message+'</span>'}}
+async function delP(id){await api('/admin/content/'+id,{method:'DELETE'});listP()}
+if(T)start();
+</script></body></html>
